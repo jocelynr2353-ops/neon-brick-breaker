@@ -1,0 +1,210 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neon Brick Breaker</title>
+<style>
+body {
+  background: #080818;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  margin: 0;
+  padding: 20px;
+}
+h1 {
+  color: #00ffff;
+  text-shadow: 0 0 15px #00ffff;
+}
+canvas {
+  background: #111125;
+  border: 2px solid #00ffff;
+  box-shadow: 0 0 20px #00ffff;
+  max-width: 100%;
+  height: auto;
+  touch-action: none;
+}
+button {
+  background: #00ffff;
+  color: black;
+  border: none;
+  padding: 12px 25px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<h1>Neon Brick Breaker</h1>
+<p>Move your paddle using arrow keys, mouse, or touch.</p>
+<p>Break all the bricks without losing your three lives!</p>
+<h2 id="stats">Score: 0 | Lives: 3</h2>
+
+<canvas id="game" width="480" height="320"></canvas>
+
+<p id="message">Press Start Game to play!</p>
+<button onclick="startGame()">Start / Restart Game</button>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let x, y, dx, dy, paddle, score, lives, bricks;
+let running = false;
+let animation;
+let left = false;
+let right = false;
+
+const colors = [
+  "#ff007f", "#ff9900", "#ffff00",
+  "#00ff99", "#00bfff"
+];
+
+function resetBall() {
+  x = 240;
+  y = 280;
+  dx = 3;
+  dy = -3;
+  paddle = 195;
+}
+
+function startGame() {
+  cancelAnimationFrame(animation);
+  score = 0;
+  lives = 3;
+  resetBall();
+  bricks = [];
+
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 7; c++) {
+      bricks.push({
+        x: 12 + c * 66,
+        y: 25 + r * 22,
+        color: colors[r],
+        active: true
+      });
+    }
+  }
+
+  running = true;
+  document.getElementById("message").textContent =
+    "Keep the ball bouncing!";
+  update();
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft") {
+    left = true;
+    e.preventDefault();
+  }
+  if (e.key === "ArrowRight") {
+    right = true;
+    e.preventDefault();
+  }
+});
+
+document.addEventListener("keyup", e => {
+  if (e.key === "ArrowLeft") left = false;
+  if (e.key === "ArrowRight") right = false;
+});
+
+canvas.addEventListener("pointermove", e => {
+  const rect = canvas.getBoundingClientRect();
+  paddle = (e.clientX - rect.left) *
+    canvas.width / rect.width - 45;
+  paddle = Math.max(0, Math.min(390, paddle));
+});
+
+function update() {
+  if (!running) return;
+
+  ctx.clearRect(0, 0, 480, 320);
+
+  if (left) paddle -= 6;
+  if (right) paddle += 6;
+  paddle = Math.max(0, Math.min(390, paddle));
+
+  for (const brick of bricks) {
+    if (!brick.active) continue;
+
+    ctx.fillStyle = brick.color;
+    ctx.fillRect(brick.x, brick.y, 60, 16);
+
+    if (
+      x + 7 > brick.x &&
+      x - 7 < brick.x + 60 &&
+      y + 7 > brick.y &&
+      y - 7 < brick.y + 16
+    ) {
+      brick.active = false;
+      dy = -dy;
+      score += 10;
+    }
+  }
+
+  ctx.beginPath();
+  ctx.arc(x, y, 7, 0, Math.PI * 2);
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
+  ctx.closePath();
+
+  ctx.fillStyle = "#00ffff";
+  ctx.fillRect(paddle, 300, 90, 10);
+
+  x += dx;
+  y += dy;
+
+  if (x < 7 || x > 473) {
+    dx = -dx;
+    x = Math.max(7, Math.min(473, x));
+  }
+
+  if (y < 7) {
+    dy = Math.abs(dy);
+  }
+
+  if (
+    dy > 0 &&
+    y + 7 >= 300 &&
+    y < 310 &&
+    x >= paddle - 7 &&
+    x <= paddle + 97
+  ) {
+    dy = -Math.abs(dy);
+    y = 293;
+  }
+
+  if (y > 327) {
+    lives--;
+
+    if (lives === 0) {
+      running = false;
+      document.getElementById("message").textContent =
+        "Game Over! Press Restart to try again.";
+    } else {
+      resetBall();
+    }
+  }
+
+  if (score === 350) {
+    running = false;
+    document.getElementById("message").textContent =
+      "You Win! Congratulations!";
+  }
+
+  document.getElementById("stats").textContent =
+    "Score: " + score + " | Lives: " + lives;
+
+  if (running) {
+    animation = requestAnimationFrame(update);
+  }
+}
+</script>
+
+</body>
+</html>
